@@ -17,7 +17,10 @@ def classify(bronze: DataFrame) -> DataFrame:
               .when(F.col("amount_cents").isNull(), "missing_amount")
               .when(F.col("amount_cents") <= 0, "non_positive_amount")
               .when(F.col("occurred").isNull(), "bad_time")
-              .when(~F.col("currency").isin("EUR", "GBP", "USD"), "unknown_currency"))
+              # isin() of NULL is NULL, not false, so a missing value needs its own rule.
+              .when(F.col("currency").isNull(), "missing_currency")
+              .when(~F.col("currency").isin("EUR", "GBP", "USD"), "unknown_currency")
+              .when(F.col("merchant_id").isNull(), "missing_merchant"))
     return parsed.withColumn("reason", reason)
 
 

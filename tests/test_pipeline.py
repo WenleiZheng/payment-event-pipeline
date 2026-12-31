@@ -15,7 +15,8 @@ def test_generator_is_deterministic_and_counts_add_up():
 
 
 def test_each_rejected_message_gets_a_reason_and_duplicates_collapse():
-    good = {"event_id": "1", "amount_cents": 5, "currency": "EUR", "occurred_at": "2026-03-01T10:00:00Z"}
+    good = {"event_id": "1", "merchant_id": "m1", "amount_cents": 5, "currency": "EUR",
+            "occurred_at": "2026-03-01T10:00:00Z"}
     cases = [good, good, {**good, "event_id": "2", "amount_cents": -5}, {**good, "currency": "???"},
              {**good, "occurred_at": "yesterday"}, {"event_id": "3"}]
     values = [json.dumps(c) for c in cases] + ['{"event_id": "4', "not json"]
@@ -24,6 +25,17 @@ def test_each_rejected_message_gets_a_reason_and_duplicates_collapse():
         None, None, "non_positive_amount", "unknown_currency", "bad_time", "missing_amount",
         "unreadable", "unreadable"]
     assert deduplicate(rows.where("reason IS NULL")).count() == 1
+
+
+def test_a_missing_or_null_currency_or_merchant_is_rejected():
+    good = {"event_id": "1", "merchant_id": "m1", "amount_cents": 5, "currency": "EUR",
+            "occurred_at": "2026-03-01T10:00:00Z"}
+    cases = [{k: v for k, v in good.items() if k != "currency"}, {**good, "currency": None},
+             {k: v for k, v in good.items() if k != "merchant_id"}, {**good, "merchant_id": None}]
+    values = [(json.dumps(c),) for c in cases]
+    rows = classify(session("test").createDataFrame(values, "value STRING"))
+    assert [r["reason"] for r in rows.collect()] == [
+        "missing_currency", "missing_currency", "missing_merchant", "missing_merchant"]
 
 
 def test_reconciliation_reports_every_difference():

@@ -14,7 +14,7 @@ so the producer computes the expected answer itself and the last step compares a
 |---|---|
 | **Problem** | Payment totals must stay exact with duplicates, late events, broken messages and a crash. |
 | **Approach** | Kafka into Spark, an untouched bronze layer, deduplication by event id, and a reconciliation task that fails on any difference. |
-| **Finding** | No difference after killing the ingest. A plain sum is 3.2% too high, and 106% too high after a full replay. |
+| **Finding** | No difference after killing the ingest. A plain sum of the positive amounts is 3.2% too high, and 106% too high after a full replay. |
 | **Limit** | One broker and Spark in local mode: correctness logic, not scale. |
 
 ## Result
@@ -26,7 +26,7 @@ so the producer computes the expected answer itself and the last step compares a
 |---|---|
 | ingest killed after 7 of its batches, then resumed | 0 differences from the expected result |
 | total amount (cents) | 4,988,095,177 |
-| the same sum without deduplication or validation | 5,148,124,967, 3.2% too high |
+| plain sum of the raw feed: no deduplication or validation, only non-positive amounts dropped | 5,148,124,967, 3.2% too high |
 | the whole feed sent a second time | totals unchanged; reconciliation fails on 412,000 messages against 206,000 |
 
 Resuming the ingest, rebuilding the tables and reconciling took 31 seconds as one Airflow run.
@@ -66,7 +66,7 @@ While the containers are up, the Airflow UI is on http://localhost:8080.
 - **Deduplication is by event id, over all of bronze**, not inside a streaming window. A retry or a late event is
   handled however late it arrives. The price is that silver and gold are rebuilt in full on each run.
 - **Reconciliation is a task that fails**, not a report. It compares message count, unique events, rejected count and
-  the amount per day and currency.
+  the amount per day and currency. It does not compare amounts per merchant.
 
 ## Limitations
 
@@ -76,4 +76,7 @@ While the containers are up, the Airflow UI is on http://localhost:8080.
   it, such as Delta or Iceberg.
 - The crash tested is a killed ingest container. Broker loss and disk loss are not tested.
 - The demo starts the DAG with `airflow dags test`, which runs the tasks directly without the scheduler.
+- Reconciliation groups by day and currency only. An amount booked to the wrong merchant in gold would not be
+  detected.
+- The plain sum used for comparison is not fully raw: it still drops non-positive amounts.
 - The data is synthetic and the expected result relies on the generator being right.

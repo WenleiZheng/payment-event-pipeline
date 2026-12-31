@@ -20,7 +20,7 @@ def main():
     expected = first["total_cents"]
     runs = [("crash and resume", first), ("whole feed sent twice", replay)]
     series = [("pipeline", "total_cents", BLUE),
-              ("plain sum of the raw feed", "total_cents_without_dedup_or_validation", ORANGE)]
+              ("plain sum (positive amounts)", "total_cents_without_dedup_or_validation", ORANGE)]
     plt.rcParams.update({"font.size": 11, "text.color": INK, "xtick.color": INK,
                          "ytick.color": MUTED})
     fig, ax = plt.subplots(figsize=(8.5, 4))

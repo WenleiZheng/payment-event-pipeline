@@ -34,6 +34,11 @@ echo "== replay: the producer sends the whole feed a second time"
 run python -m pipeline.produce --events "$EVENTS"
 run python -m pipeline.ingest >/dev/null 2>&1
 run python -m pipeline.transform >/dev/null 2>&1
-if run python -m pipeline.reconcile >/dev/null 2>&1; then echo "reconciliation should have failed"; exit 1; fi
+# A crash also exits non-zero. Remove the old reports, then require a new one that lists differences.
+run rm -f /opt/lake/reconciliation.json
+rm -f results/after_replay.json
+if run python -m pipeline.reconcile >/tmp/replay.log 2>&1; then echo "reconciliation should have failed"; exit 1; fi
+run python -c 'import json, sys; sys.exit(not json.load(open("/opt/lake/reconciliation.json"))["differences"])' ||
+  { tail -40 /tmp/replay.log; echo "reconciliation did not report differences"; exit 1; }
 run cat /opt/lake/reconciliation.json >results/after_replay.json
 cat results/after_replay.json
