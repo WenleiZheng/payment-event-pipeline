@@ -6,6 +6,17 @@ A pipeline that turns a stream of payment events into daily totals. The feed has
 broken messages, and the ingest job is killed half-way. The question is whether the totals are still exactly right,
 so the producer computes the expected answer itself and the last step compares against it.
 
+![Overstatement of the total by the pipeline and by a plain sum, after a crash and after a full replay](docs/reconciliation.png)
+
+## In 30 seconds
+
+| | |
+|---|---|
+| **Problem** | Payment totals must stay exact with duplicates, late events, broken messages and a crash. |
+| **Approach** | Kafka into Spark, an untouched bronze layer, deduplication by event id, and a reconciliation task that fails on any difference. |
+| **Finding** | No difference after killing the ingest. A plain sum is 3.2% too high, and 106% too high after a full replay. |
+| **Limit** | One broker and Spark in local mode: correctness logic, not scale. |
+
 ## Result
 
 206,000 messages (synthetic): 198,972 unique valid events, 6,000 duplicates, 1,028 broken. One run on a laptop,
