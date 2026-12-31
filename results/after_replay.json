@@ -1,0 +1,11 @@
+{
+  "messages": 412000,
+  "unique_valid_events": 198972,
+  "malformed": 2056,
+  "total_cents": 4988095177,
+  "total_cents_without_dedup_or_validation": 10296249934,
+  "differences": [
+    "messages: expected 206000, got 412000",
+    "malformed: expected 1028, got 2056"
+  ]
+}

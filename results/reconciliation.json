@@ -1,0 +1,8 @@
+{
+  "messages": 206000,
+  "unique_valid_events": 198972,
+  "malformed": 1028,
+  "total_cents": 4988095177,
+  "total_cents_without_dedup_or_validation": 5148124967,
+  "differences": []
+}
